@@ -33,6 +33,8 @@ TP-Link Tapo 등 RTSP/ONVIF 지원 IP 카메라와 연동해 다중 실시간 �
 
 ## 빠른 시작
 
+GitHub Actions로 빌드된 멀티 아키텍처(`linux/amd64`, `linux/arm64`) 이미지(`ghcr.io/ttukttakttukttak/go-nvr:latest`)를 바로 받아 실행할 수 있습니다.
+
 ```bash
 # 1. 설정 파일 복사 및 수정 (카메라 IP/계정, 웹훅 등)
 cp config/config.example.json config/config.json
@@ -40,12 +42,13 @@ cp config/config.example.json config/config.json
 # 2. (선택) 비밀번호 PBKDF2 해시 생성 후 config/config.json의 auth.password에 반영
 docker compose run --rm go-nvr -hash-password "원하는_비밀번호"
 
-# 3. 빌드 및 실행
-docker compose up -d --build
+# 3. 실행 (최신 이미지로 업데이트할 때는 pull 후 up)
+docker compose up -d
+# 업데이트: docker compose pull && docker compose up -d
 ```
 
 실행 후 브라우저에서 `http://<SERVER_IP>:5050`으로 접속하세요.  
-GitHub Actions를 통한 멀티 아키텍처(`linux/amd64`, `linux/arm64`) GHCR 이미지 배포 방법은 [배포 가이드](docs/deployment.md)를 참고하세요.
+소스 직접 빌드, GHCR 공개 설정, NAS 배포 팁은 [배포 가이드](docs/deployment.md)를 참고하세요.
 
 ---
 

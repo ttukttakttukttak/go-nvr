@@ -1,7 +1,9 @@
 services:
   go-nvr:
     container_name: go-nvr
-    build: .
+    image: ghcr.io/ttukttakttukttak/go-nvr:latest
+    # 소스에서 직접 빌드하려면 위 image 줄을 주석 처리하고 아래 build 줄을 사용하세요.
+    # build: .
     restart: unless-stopped
     mem_limit: 192m
     environment:
