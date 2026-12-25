@@ -7,28 +7,37 @@ Go-NVR은 외부 서드파티 Go 패키지 없이 **Go 표준 라이브러리 + 
 ## 전체 아키텍처
 
 ```mermaid
+---
+config:
+  flowchart:
+    padding: 18
+    wrappingWidth: 300
+  themeVariables:
+    fontFamily: "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif"
+    fontSize: "13px"
+---
 flowchart LR
     subgraph Cameras["IP Cameras (Tapo / ONVIF)"]
         RTSP_M["RTSP Main Streams"]
         RTSP_S["RTSP Sub Streams"]
-        ONVIF_S["ONVIF Service (PTZ & PullPoint)"]
+        ONVIF_S["ONVIF Service<br/>(PTZ & PullPoint)"]
     end
 
     subgraph GoNVR["Go-NVR Single Binary (Go 1.27.5)"]
-        MAIN["main.go (HTTP Server & Wiring)"]
-        AUTH["internal/auth (PBKDF2 & Session)"]
-        STATE["internal/state (Atomic state.json)"]
-        ONVIF_C["internal/onvif (SOAP Client)"]
-        REC["internal/recorder (FFmpeg Copy)"]
-        LIVE["internal/stream (On-Demand fMP4 Hub)"]
-        DET["internal/detect (ONVIF + 2fps Diff)"]
-        NOTI["internal/notify (Discord + Per-Cam Cooldown)"]
-        PRES["internal/presence (LAN IP/MAC Probe)"]
-        WEB["web/static/index.html (go:embed SPA)"]
+        MAIN["main.go<br/>(HTTP Server & Wiring)"]
+        AUTH["internal/auth<br/>(PBKDF2 & Session)"]
+        STATE["internal/state<br/>(Atomic state.json)"]
+        ONVIF_C["internal/onvif<br/>(SOAP Client)"]
+        REC["internal/recorder<br/>(FFmpeg Copy)"]
+        LIVE["internal/stream<br/>(On-Demand fMP4 Hub)"]
+        DET["internal/detect<br/>(ONVIF + 2fps Diff)"]
+        NOTI["internal/notify<br/>(Discord + Per-Cam Cooldown)"]
+        PRES["internal/presence<br/>(LAN IP/MAC Probe)"]
+        WEB["web/static/index.html<br/>(go:embed SPA)"]
     end
 
     subgraph Storage["Volumes & External"]
-        DISK["/recordings/<camera_id>/YYYY-MM-DD/*.mp4"]
+        DISK["/recordings/{camera_id}<br/>YYYY-MM-DD/*.mp4"]
         STATEF["/config/state.json"]
         DISCORD["Discord Webhook"]
         PHONE["Home Wi-Fi Phones"]
