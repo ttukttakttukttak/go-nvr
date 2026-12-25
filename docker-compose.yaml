@@ -1,0 +1,16 @@
+services:
+  go-nvr:
+    container_name: go-nvr
+    build: .
+    restart: unless-stopped
+    mem_limit: 192m
+    environment:
+      - TZ=Asia/Seoul
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      # NAS 환경에서는 실제 절대 경로로 변경하세요 (예: /volume1/docker/go-nvr/config:/config)
+      - ./config:/config
+      - ./recordings:/recordings
+    ports:
+      # 호스트 5050 포트를 컨테이너 5000 포트로 연결 (시놀로지 DSM 기본 5000번 충돌 방지)
+      - "5050:5000"

@@ -1,0 +1,30 @@
+# Sensitive runtime config & persisted state
+config/config.json
+config/state.json
+config.json
+state.json
+.env
+.env.*
+
+# Recordings & media
+recordings/
+*.mp4
+*.jpg
+*.jpeg
+*.png
+
+# Build artifacts & binaries
+go-nvr
+go-nvr.exe
+*.exe
+*.test
+*.out
+dist/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo

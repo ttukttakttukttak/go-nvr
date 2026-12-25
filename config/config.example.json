@@ -1,0 +1,80 @@
+{
+  "server": {
+    "listen_addr": ":5000"
+  },
+  "auth": {
+    "enabled": true,
+    "username": "admin",
+    "password": "pbkdf2$210000$<salt_hex>$<hash_hex>",
+    "session_hours": 24,
+    "cookie_secure": false
+  },
+  "cameras": [
+    {
+      "id": "living_room",
+      "name": "거실",
+      "enabled": true,
+      "host": "192.168.1.100",
+      "rtsp_port": 554,
+      "onvif_port": 2020,
+      "user": "cam_user",
+      "password": "your_camera_password",
+      "main_path": "/stream1",
+      "sub_path": "/stream2",
+      "ptz_enabled": true,
+      "ptz_invert_x": false,
+      "ptz_invert_y": false
+    },
+    {
+      "id": "front_door",
+      "name": "현관",
+      "enabled": true,
+      "host": "192.168.1.101",
+      "rtsp_port": 554,
+      "onvif_port": 2020,
+      "user": "cam_user",
+      "password": "your_camera_password",
+      "main_path": "/stream1",
+      "sub_path": "/stream2",
+      "ptz_enabled": false,
+      "record_mode": "event",
+      "person_only": true,
+      "live_audio": false
+    }
+  ],
+  "record": {
+    "enabled": true,
+    "mode": "continuous",
+    "event_away_only": false,
+    "dir": "/recordings",
+    "segment_seconds": 600,
+    "retention_days": 3,
+    "audio_mode": "aac"
+  },
+  "detect": {
+    "onvif_events": true,
+    "pixel_motion": false,
+    "person_only": false,
+    "sensitivity": 0.03,
+    "post_record_sec": 20
+  },
+  "notify": {
+    "discord_webhook_url": "https://discord.com/api/webhooks/YOUR_ID/YOUR_TOKEN",
+    "away_mode": false,
+    "away_token": "your-long-random-secret-token",
+    "person_only": false,
+    "include_snapshot": true,
+    "cooldown_sec": 30
+  },
+  "presence": {
+    "enabled": true,
+    "phones": ["192.168.1.50"],
+    "check_interval_sec": 30,
+    "away_after_sec": 180
+  },
+  "live_view": {
+    "default_quality": "sub",
+    "idle_stop_sec": 5,
+    "audio_enabled": true
+  }
+}

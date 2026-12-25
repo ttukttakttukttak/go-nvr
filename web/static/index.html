@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Go-NVR CCTV</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-2: #1f2430;
+      --border: #2a3140;
+      --text: #e6ebf5;
+      --muted: #8b95a7;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --btn-hover: #293040;
+      --playback-bg: #0b0d11;
+      --tl-wrap-bg: #141821;
+      --tl-track-bg: #0d1016;
+      --tl-track-border: #222938;
+      --tl-tick: rgba(255,255,255,0.08);
+      --clip-active-bg: #222a3a;
+    }
+    :root[data-theme="light"] {
+      --bg: #f3f5f9;
+      --panel: #ffffff;
+      --panel-2: #f1f5f9;
+      --border: #d8e0ec;
+      --text: #111827;
+      --muted: #5b667a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger: #dc2626;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --btn-hover: #e2e8f0;
+      --playback-bg: #f8fafc;
+      --tl-wrap-bg: #f1f5f9;
+      --tl-track-bg: #e2e8f0;
+      --tl-track-border: #cbd5e1;
+      --tl-tick: rgba(15,23,42,0.12);
+      --clip-active-bg: #eff6ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      transition: background 0.18s, color 0.18s;
+    }
+    :root[data-theme="light"] .login-card { box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1); }
+    :root[data-theme="light"] button:hover { background: var(--btn-hover); border-color: #cbd5e1; }
+    :root[data-theme="light"] button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    :root[data-theme="light"] button.active-toggle { background: rgba(22,163,74,0.12); color: #15803d; }
+    :root[data-theme="light"] button.danger { color: #dc2626; }
+    :root[data-theme="light"] .dpad button.stop-btn { color: #dc2626; }
+    :root[data-theme="light"] .login-err { color: #dc2626; }
+    :root[data-theme="light"] .pill.alert-person { background: rgba(220,38,38,0.12); color: #b91c1c; }
+    :root[data-theme="light"] .pill.alert-motion { background: rgba(217,119,6,0.14); color: #b45309; }
+    :root[data-theme="light"] .badge.continuous { background: rgba(37,99,235,0.12); color: #1d4ed8; }
+    :root[data-theme="light"] .badge.motion { background: rgba(217,119,6,0.14); color: #b45309; }
+    :root[data-theme="light"] .badge.person { background: rgba(220,38,38,0.14); color: #b91c1c; }
+    :root[data-theme="light"] button, :root[data-theme="light"] select, :root[data-theme="light"] input[type="date"], :root[data-theme="light"] input[type="time"] { color-scheme: light; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    .login-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 6px; }
+    .login-sub { font-size: 0.84rem; color: var(--muted); margin-bottom: 18px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    .field input {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 0.94rem;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .login-err { min-height: 1.2em; font-size: 0.82rem; color: #fca5a5; margin-bottom: 12px; }
+    .login-btn { width: 100%; padding: 10px 14px; font-size: 0.95rem; font-weight: 600; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px rgba(34,197,94,0.6); }
+    .dot.warn { background: var(--warn); box-shadow: 0 0 8px rgba(245,158,11,0.6); }
+    .dot.err { background: var(--danger); box-shadow: 0 0 8px rgba(239,68,68,0.6); }
+    .stats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); }
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .pill b { color: var(--text); font-weight: 600; }
+    .pill.alert-person { background: rgba(239,68,68,0.2); border-color: var(--danger); color: #fecaca; }
+    .pill.alert-motion { background: rgba(245,158,11,0.2); border-color: var(--warn); color: #fde68a; }
+
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 18px;
+    }
+    @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .card-body { padding: 14px 16px; }
+    .video-wrap {
+      position: relative;
+      background: #000;
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    .video-overlay {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(0,0,0,0.62);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      pointer-events: none;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    button, select, input[type="date"], input[type="time"] {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+      color-scheme: dark;
+    }
+    button { user-select: none; -webkit-user-select: none; }
+    button:hover { background: #293040; border-color: #3b465c; }
+    button:active { transform: scale(0.97); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.active-toggle { background: rgba(34,197,94,0.2); border-color: var(--ok); color: #86efac; }
+    button.active-tab { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.danger { color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+    button.danger:hover { background: rgba(239,68,68,0.18); }
+
+    /* PTZ D-Pad */
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 240px;
+      margin: 8px auto 14px;
+    }
+    .dpad button {
+      aspect-ratio: 1 / 1;
+      font-size: 1.35rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      touch-action: none;
+    }
+    .dpad button.stop-btn { font-size: 0.85rem; color: #fca5a5; }
+    .dpad .empty { visibility: hidden; }
+    .speed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .speed-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .ptz-hint { margin-top: 10px; font-size: 0.78rem; color: var(--muted); text-align: center; }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .ptz-status { margin-top: 8px; font-size: 0.78rem; min-height: 1.1em; text-align: center; color: var(--muted); }
+
+    /* Recordings & Interactive Timeline */
+    .full-width { grid-column: 1 / -1; }
+
+    /* Multi-camera switcher bar & grid */
+    .camera-bar {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .camera-bar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .cam-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      border-radius: 999px;
+    }
+    .cam-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .cam-pill .cam-mode-tag {
+      font-size: 0.7rem;
+      opacity: 0.85;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+    }
+    :root[data-theme="light"] .cam-pill:not(.active) .cam-mode-tag {
+      background: rgba(15,23,42,0.08);
+    }
+    .cam-grid {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .cam-grid.many {
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    }
+    @media (max-width: 920px) {
+      .cam-grid, .cam-grid.many { grid-template-columns: 1fr; }
+    }
+    .cam-tile {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .cam-tile.selected { border-color: var(--accent); }
+    .cam-tile-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    .cam-tile-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .cam-tile-title span.name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cam-tile-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .cam-tile-actions button {
+      padding: 3px 7px;
+      font-size: 0.74rem;
+    }
+    .tile-detect-badge {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: rgba(0,0,0,0.68);
+      color: #fff;
+      pointer-events: none;
+    }
+    .tile-detect-badge.person { background: rgba(239,68,68,0.88); }
+    .tile-detect-badge.motion { background: rgba(245,158,11,0.88); }
+
+    .recordings-card { grid-column: 1 / -1; }
+    .date-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .playback-panel {
+      background: var(--playback-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .playback-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+    }
+    .playback-video-wrap {
+      position: relative;
+      background: #000;
+      aspect-ratio: 16 / 9;
+      max-height: 460px;
+      width: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .timeline-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.76rem;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .swatch.cont { background: #3b82f6; }
+    .swatch.motion { background: #f59e0b; }
+    .swatch.person { background: #ef4444; }
+
+    .timeline-wrap {
+      position: relative;
+      background: var(--tl-wrap-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px 0 8px;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+      overflow: hidden;
+    }
+    .timeline-track {
+      position: relative;
+      height: 40px;
+      background: var(--tl-track-bg);
+      border-top: 1px solid var(--tl-track-border);
+      border-bottom: 1px solid var(--tl-track-border);
+    }
+    .tl-seg {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      border-radius: 3px;
+      min-width: 2px;
+      opacity: 0.88;
+      pointer-events: none;
+    }
+    .tl-seg.continuous { background: #3b82f6; }
+    .tl-seg.motion { background: #f59e0b; }
+    .tl-seg.person { background: #ef4444; }
+    .tl-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-left: 1px solid var(--tl-tick);
+      pointer-events: none;
+    }
+    .tl-tick-label {
+      position: absolute;
+      top: 4px;
+      transform: translateX(-50%);
+      font-size: 0.7rem;
+      color: var(--muted);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .tl-playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #f43f5e;
+      box-shadow: 0 0 8px rgba(244,63,94,0.8);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .tl-playhead::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: -4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #f43f5e;
+    }
+    .tl-tooltip {
+      position: absolute;
+      top: 2px;
+      transform: translateX(-50%);
+      background: rgba(15,17,21,0.95);
+      border: 1px solid var(--accent);
+      color: #fff;
+      font-size: 0.74rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    /* Mobile-friendly 24h overview pan scrollbar */
+    .tl-pan-wrap {
+      margin-top: 10px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    .tl-pan-track {
+      position: relative;
+      height: 30px;
+      background: var(--tl-track-bg);
+      border: 1px solid var(--tl-track-border);
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+    .tl-pan-clips {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .tl-pan-seg {
+      position: absolute;
+      top: 7px;
+      bottom: 7px;
+      border-radius: 2px;
+      min-width: 2px;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .tl-pan-seg.continuous { background: #3b82f6; }
+    .tl-pan-seg.motion { background: #f59e0b; }
+    .tl-pan-seg.person { background: #ef4444; }
+    .tl-pan-playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #f43f5e;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .tl-pan-thumb {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      min-width: 44px;
+      border-radius: 999px;
+      background: rgba(59,130,246,0.32);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      z-index: 4;
+      box-sizing: border-box;
+    }
+    .tl-pan-thumb.dragging {
+      cursor: grabbing;
+      background: rgba(59,130,246,0.45);
+    }
+    .tl-pan-grip {
+      width: 18px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--accent);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+    .tl-pan-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 3px;
+      padding: 0 4px;
+    }
+
+    .clip-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .clip-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .clip-item.active { border-color: var(--accent); background: var(--clip-active-bg); }
+    .clip-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .clip-title { font-size: 0.85rem; font-weight: 600; }
+    .badge {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .badge.continuous { background: rgba(59,130,246,0.2); color: #93c5fd; }
+    .badge.motion { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .badge.person { background: rgba(239,68,68,0.22); color: #fca5a5; }
+    .clip-meta { font-size: 0.75rem; color: var(--muted); }
+    .clip-actions { display: flex; gap: 6px; }
+    .clip-actions button { padding: 4px 9px; font-size: 0.75rem; }
+    .empty-msg { color: var(--muted); font-size: 0.88rem; padding: 18px 0; text-align: center; }
+  </style>
+</head>
+<body>
+  <!-- Login View -->
+  <section id="loginScreen" class="login-screen hidden">
+    <form id="loginForm" class="login-card">
+      <div class="login-title">Go-NVR CCTV 로그인</div>
+      <div class="login-sub">카메라 화면과 녹화 영상에 접근하려면 인증하세요.</div>
+      <div class="field">
+        <label for="loginUser">아이디</label>
+        <input id="loginUser" type="text" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <label for="loginPass">비밀번호</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required>
+      </div>
+      <div id="loginErr" class="login-err"></div>
+      <button type="submit" class="primary login-btn">로그인</button>
+    </form>
+  </section>
+
+  <!-- Main App View -->
+  <div id="appShell" class="hidden">
+    <header>
+      <div class="brand">
+        <span id="recDot" class="dot"></span>
+        <span id="camTitle">Go-NVR CCTV</span>
+      </div>
+      <div class="stats">
+        <span id="detectPill" class="pill hidden">감지 대기</span>
+        <span class="pill">녹화: <b id="recState">확인 중</b></span>
+        <button id="modeToggleBtn" title="상시 녹화 / 움직임·사람 감지 녹화 전환">모드 전환</button>
+        <button id="awayToggleBtn" title="외출 중일 때만 디스코드 알림 받기">🏠 재실 (알림 꺼짐)</button>
+        <button id="eventAwayOnlyBtn" title="켜면 외출 중일 때만 감지 녹화를 실행하고, 재실 중에는 감지 녹화를 중단합니다.">🏠 재실 시 감지녹화 켜짐</button>
+        <button id="discordTestBtn" class="hidden" title="디스코드 알림 테스트 전송">디스코드 테스트</button>
+        <span class="pill">Go 메모리: <b id="memStat">-</b></span>
+        <span class="pill">저장됨: <b id="diskStat">-</b></span>
+        <span class="pill">보관: <b id="retStat">-</b></span>
+        <button id="themeToggleBtn" title="화이트/다크 테마 전환">☀️ 화이트</button>
+        <button id="logoutBtn" class="danger hidden">로그아웃</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Multi-Camera Switcher Bar (shown when 2+ cameras) -->
+      <section id="cameraBar" class="camera-bar hidden">
+        <div class="camera-bar-group">
+          <button id="viewGridBtn" class="active-tab">⊞ 전체 보기</button>
+          <button id="viewSingleBtn">▢ 단일 보기</button>
+        </div>
+        <div id="cameraPills" class="camera-bar-group"></div>
+        <div class="camera-bar-group">
+          <button id="allContinuousBtn" title="모든 카메라를 상시 녹화로 전환">전체 상시</button>
+          <button id="allEventBtn" title="모든 카메라를 감지 녹화로 전환">전체 감지</button>
+        </div>
+      </section>
+
+      <!-- Multi-Camera Grid View -->
+      <section id="gridSection" class="cam-grid hidden"></section>
+
+      <!-- Live View (Single Focus) -->
+      <section id="singleLiveCard" class="card">
+        <div class="card-header">
+          <span id="liveCardTitle">실시간 화면</span>
+          <div class="toolbar">
+            <select id="qualitySelect" title="화질 선택">
+              <option value="sub">저화질 (부드러움 / 저부하)</option>
+              <option value="main">고화질 (원본 스트림)</option>
+            </select>
+            <button id="muteBtn" title="소리 켜기/끄기">🔇 소리 꺼짐</button>
+            <button id="reconnectBtn">다시 연결</button>
+          </div>
+        </div>
+        <div class="video-wrap">
+          <video id="liveVideo" autoplay muted playsinline></video>
+          <div id="liveStatus" class="video-overlay">연결 중...</div>
+        </div>
+      </section>
+
+      <!-- PTZ Control -->
+      <section id="ptzCard" class="card">
+        <div class="card-header">
+          <span id="ptzCardTitle">PTZ 방향 제어</span>
+          <button id="loadPresetsBtn" title="카메라 프리셋 불러오기">프리셋</button>
+        </div>
+        <div class="card-body">
+          <div class="dpad">
+            <div class="empty"></div>
+            <button data-x="0" data-y="1" title="위 (↑)">▲</button>
+            <div class="empty"></div>
+
+            <button data-x="-1" data-y="0" title="왼쪽 (←)">◀</button>
+            <button id="stopBtn" class="stop-btn" title="정지 (Space)">STOP</button>
+            <button data-x="1" data-y="0" title="오른쪽 (→)">▶</button>
+
+            <div class="empty"></div>
+            <button data-x="0" data-y="-1" title="아래 (↓)">▼</button>
+            <div class="empty"></div>
+          </div>
+
+          <div class="speed-row">
+            <span>회전 속도</span>
+            <input id="speedSlider" type="range" min="0.2" max="1.0" step="0.1" value="0.5">
+            <b id="speedVal">0.5</b>
+          </div>
+          <div id="ptzStatus" class="ptz-status"></div>
+          <div id="presetsWrap" class="presets"></div>
+          <p class="ptz-hint">버튼을 누르고 있으면 회전하고, 떼면 멈춥니다.<br>키보드 방향키(↑↓←→)도 지원합니다.</p>
+        </div>
+      </section>
+
+      <!-- Recordings & Timeline -->
+      <section class="card recordings-card">
+        <div class="card-header">
+          <span id="timelineCardTitle">다시보기 타임라인</span>
+          <div class="toolbar">
+            <input id="datePicker" type="date" title="날짜 선택">
+            <input id="timeJumpInput" type="time" step="1" title="이동할 시각">
+            <button id="timeJumpBtn">시각 이동</button>
+            <select id="kindFilter" title="녹화 유형 필터">
+              <option value="all">전체 녹화</option>
+              <option value="events">감지 이벤트만</option>
+            </select>
+            <button id="refreshClipsBtn">새로고침</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="dateChips" class="date-chips"></div>
+
+          <div class="playback-panel">
+            <div class="playback-top">
+              <span id="playingTitle">타임라인을 클릭하거나 드래그해서 원하는 시각을 재생하세요.</span>
+              <div class="toolbar">
+                <button id="skipBackBtn">-10초</button>
+                <button id="skipFwdBtn">+10초</button>
+                <select id="playRateSelect" title="재생 배속">
+                  <option value="1">1x</option>
+                  <option value="2">2x</option>
+                  <option value="4">4x</option>
+                  <option value="8">8x</option>
+                </select>
+                <button id="dlCurrentBtn" disabled>다운로드</button>
+              </div>
+            </div>
+
+            <div class="playback-video-wrap">
+              <video id="playbackVideo" controls playsinline></video>
+            </div>
+
+            <div class="timeline-controls">
+              <div class="toolbar">
+                <span>확대:</span>
+                <button class="zoom-btn active-tab" data-hours="24">24시간</button>
+                <button class="zoom-btn" data-hours="6">6시간</button>
+                <button class="zoom-btn" data-hours="1">1시간</button>
+                <button id="panLeftBtn" title="이전 시간대">◀</button>
+                <button id="panRightBtn" title="다음 시간대">▶</button>
+                <span id="tlRangeLabel">00:00 ~ 24:00</span>
+              </div>
+              <div class="legend">
+                <span><i class="swatch cont"></i>상시</span>
+                <span><i class="swatch motion"></i>움직임</span>
+                <span><i class="swatch person"></i>사람</span>
+              </div>
+            </div>
+
+            <div id="timelineWrap" class="timeline-wrap">
+              <div id="tlTicks"></div>
+              <div id="timelineTrack" class="timeline-track"></div>
+              <div id="tlPlayhead" class="tl-playhead hidden"></div>
+              <div id="tlTooltip" class="tl-tooltip hidden">00:00:00</div>
+            </div>
+
+            <div id="tlPanWrap" class="tl-pan-wrap hidden" title="막대를 좌우로 드래그하거나 탭해서 시간대를 이동하세요">
+              <div class="tl-pan-track" id="tlPanTrack">
+                <div id="tlPanClips" class="tl-pan-clips"></div>
+                <div id="tlPanPlayhead" class="tl-pan-playhead hidden"></div>
+                <div id="tlPanThumb" class="tl-pan-thumb" aria-label="시간대 이동 막대"><span class="tl-pan-grip"></span></div>
+              </div>
+              <div class="tl-pan-labels">
+                <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="clipList" class="clip-list">
+            <div class="empty-msg">녹화 목록을 불러오는 중...</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const loginScreen = document.getElementById('loginScreen');
+    const loginForm = document.getElementById('loginForm');
+    const loginUser = document.getElementById('loginUser');
+    const loginPass = document.getElementById('loginPass');
+    const loginErr = document.getElementById('loginErr');
+    const appShell = document.getElementById('appShell');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const modeToggleBtn = document.getElementById('modeToggleBtn');
+    const awayToggleBtn = document.getElementById('awayToggleBtn');
+    const eventAwayOnlyBtn = document.getElementById('eventAwayOnlyBtn');
+    const discordTestBtn = document.getElementById('discordTestBtn');
+    const detectPill = document.getElementById('detectPill');
+
+    const liveVideo = document.getElementById('liveVideo');
+    const liveStatus = document.getElementById('liveStatus');
+    const liveCardTitle = document.getElementById('liveCardTitle');
+    const singleLiveCard = document.getElementById('singleLiveCard');
+    const ptzCard = document.getElementById('ptzCard');
+    const ptzCardTitle = document.getElementById('ptzCardTitle');
+    const timelineCardTitle = document.getElementById('timelineCardTitle');
+    const cameraBar = document.getElementById('cameraBar');
+    const cameraPills = document.getElementById('cameraPills');
+    const viewGridBtn = document.getElementById('viewGridBtn');
+    const viewSingleBtn = document.getElementById('viewSingleBtn');
+    const allContinuousBtn = document.getElementById('allContinuousBtn');
+    const allEventBtn = document.getElementById('allEventBtn');
+    const gridSection = document.getElementById('gridSection');
+
+    const qualitySelect = document.getElementById('qualitySelect');
+    const muteBtn = document.getElementById('muteBtn');
+    const reconnectBtn = document.getElementById('reconnectBtn');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedVal = document.getElementById('speedVal');
+    const ptzStatus = document.getElementById('ptzStatus');
+    const presetsWrap = document.getElementById('presetsWrap');
+
+    const datePicker = document.getElementById('datePicker');
+    const dateChips = document.getElementById('dateChips');
+    const timeJumpInput = document.getElementById('timeJumpInput');
+    const kindFilter = document.getElementById('kindFilter');
+    const clipList = document.getElementById('clipList');
+    const playbackVideo = document.getElementById('playbackVideo');
+    const playingTitle = document.getElementById('playingTitle');
+    const playRateSelect = document.getElementById('playRateSelect');
+    const dlCurrentBtn = document.getElementById('dlCurrentBtn');
+    const timelineWrap = document.getElementById('timelineWrap');
+    const timelineTrack = document.getElementById('timelineTrack');
+    const tlTicks = document.getElementById('tlTicks');
+    const tlPlayhead = document.getElementById('tlPlayhead');
+    const tlTooltip = document.getElementById('tlTooltip');
+    const tlRangeLabel = document.getElementById('tlRangeLabel');
+    const tlPanWrap = document.getElementById('tlPanWrap');
+    const tlPanTrack = document.getElementById('tlPanTrack');
+    const tlPanClips = document.getElementById('tlPanClips');
+    const tlPanPlayhead = document.getElementById('tlPanPlayhead');
+    const tlPanThumb = document.getElementById('tlPanThumb');
+
+    let statusTimer = null;
+    let initializedQuality = false;
+    let currentRecMode = 'continuous';
+    let isAwayMode = false;
+    let eventAwayOnly = false;
+    let isAutoPresence = false;
+
+    // Multi-camera state
+    let cameras = [];
+    let selectedCameraId = (() => { try { return localStorage.getItem('gonvr_cam') || ''; } catch (_) { return ''; } })();
+    let viewMode = (() => { try { return localStorage.getItem('gonvr_view') || 'grid'; } catch (_) { return 'grid'; } })();
+    let singlePlayer = null;
+    const gridPlayers = new Map();
+    const gridTileEls = new Map();
+    let gridCamSignature = '';
+    let activeLiveLayout = ''; // 'single:<id>:<quality>' or 'grid:<ids>'
+
+    // Timeline state
+    let allClips = [];
+    let selectedDate = '';
+    let currentClip = null;
+    let viewStartSec = 0;
+    let viewSpanSec = 86400; // 24h default
+    let isScrubbing = false;
+    let isPanDragging = false;
+    let panDragStartX = 0;
+    let panDragStartViewSec = 0;
+
+    function escapeHTML(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function getSelectedCamera() {
+      return cameras.find((c) => c.id === selectedCameraId) || cameras[0] || null;
+    }
+    function isMultiCam() {
+      return cameras.length > 1;
+    }
+    function effectiveViewMode() {
+      if (!isMultiCam()) return 'single';
+      return viewMode === 'single' ? 'single' : 'grid';
+    }
+    function camQueryParam(id = selectedCameraId) {
+      return id ? `camera=${encodeURIComponent(id)}` : '';
+    }
+
+    function pad2(n) { return String(Math.floor(n)).padStart(2, '0'); }
+    function secToHMS(sec) {
+      sec = Math.max(0, Math.min(86400, Math.floor(sec)));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+    }
+    function secToHM(sec) {
+      sec = Math.max(0, Math.min(86400, Math.floor(sec)));
+      return `${pad2(Math.floor(sec / 3600))}:${pad2(Math.floor((sec % 3600) / 60))}`;
+    }
+    function kindLabel(k) {
+      if (k === 'person') return '사람 감지';
+      if (k === 'motion') return '움직임';
+      return '상시';
+    }
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      let i = 0, val = bytes;
+      while (val >= 1024 && i < units.length - 1) { val /= 1024; i++; }
+      return `${val.toFixed(i >= 2 ? 1 : 0)} ${units[i]}`;
+    }
+
+    function showLogin(msg = '') {
+      stopAllLive();
+      if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
+      appShell.classList.add('hidden');
+      loginScreen.classList.remove('hidden');
+      loginErr.textContent = msg;
+      loginPass.value = '';
+      loginPass.focus();
+    }
+
+    function showApp(authEnabled) {
+      loginScreen.classList.add('hidden');
+      appShell.classList.remove('hidden');
+      logoutBtn.classList.toggle('hidden', !authEnabled);
+      initializedQuality = false;
+      activeLiveLayout = '';
+      loadStatus();
+      if (statusTimer) clearInterval(statusTimer);
+      statusTimer = setInterval(loadStatus, 5000);
+    }
+
+    async function apiFetch(url, opts = {}) {
+      const res = await fetch(url, opts);
+      if (res.status === 401) {
+        showLogin('세션이 만료되었습니다. 다시 로그인하세요.');
+        throw new Error('unauthorized');
+      }
+      return res;
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginErr.textContent = '';
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: loginUser.value.trim(), password: loginPass.value })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          loginErr.textContent = data.error || '로그인에 실패했습니다.';
+          return;
+        }
+        showApp(true);
+      } catch (err) {
+        loginErr.textContent = `연결 오류: ${err.message}`;
+      }
+    });
+
+    function applyTheme(theme) {
+      const isLight = theme === 'light';
+      document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+      themeToggleBtn.textContent = isLight ? '🌙 다크' : '☀️ 화이트';
+      try { localStorage.setItem('gonvr_theme', isLight ? 'light' : 'dark'); } catch (_) {}
+    }
+    applyTheme((() => { try { return localStorage.getItem('gonvr_theme') || 'dark'; } catch (_) { return 'dark'; } })());
+
+    themeToggleBtn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      applyTheme(cur === 'light' ? 'dark' : 'light');
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      try { await fetch('/api/auth/logout', { method: 'POST' }); } catch (_) {}
+      showLogin();
+    });
+
+    async function setRecorderMode(cameraId, mode) {
+      try {
+        const res = await apiFetch('/api/recorder/mode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ camera_id: cameraId, mode })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          alert(`녹화 모드 변경 실패: ${data.error || res.status}`);
+          return;
+        }
+        await loadStatus();
+      } catch (e) {
+        if (e.message !== 'unauthorized') alert(`녹화 모드 변경 오류: ${e.message}`);
+      }
+    }
+
+    modeToggleBtn.addEventListener('click', () => {
+      const next = currentRecMode === 'continuous' ? 'event' : 'continuous';
+      setRecorderMode(selectedCameraId, next);
+    });
+    allContinuousBtn.addEventListener('click', () => setRecorderMode('all', 'continuous'));
+    allEventBtn.addEventListener('click', () => setRecorderMode('all', 'event'));
+
+    viewGridBtn.addEventListener('click', () => {
+      viewMode = 'grid';
+      try { localStorage.setItem('gonvr_view', 'grid'); } catch (_) {}
+      renderCameraChrome();
+      syncLiveView(false);
+    });
+    viewSingleBtn.addEventListener('click', () => {
+      viewMode = 'single';
+      try { localStorage.setItem('gonvr_view', 'single'); } catch (_) {}
+      renderCameraChrome();
+      syncLiveView(false);
+    });
+
+    awayToggleBtn.addEventListener('click', async () => {
+      try {
+        const res = await apiFetch('/api/notify/away', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ away: !isAwayMode })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          isAwayMode = !!data.away;
+          updateAwayUI();
+          applySelectedCameraHeader();
+          updateGridTileStatus();
+        }
+      } catch (_) {}
+    });
+
+    eventAwayOnlyBtn.addEventListener('click', async () => {
+      try {
+        const res = await apiFetch('/api/recorder/away-only', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event_away_only: !eventAwayOnly })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          alert(`설정 변경 실패: ${data.error || res.status}`);
+          return;
+        }
+        eventAwayOnly = !!data.event_away_only;
+        updateEventAwayOnlyUI();
+        await loadStatus();
+      } catch (e) {
+        if (e.message !== 'unauthorized') alert(`설정 변경 오류: ${e.message}`);
+      }
+    });
+
+    function updateAwayUI() {
+      const tag = isAutoPresence ? '자동 · ' : '';
+      if (isAwayMode) {
+        awayToggleBtn.textContent = `🚪 외출 중 (${tag}알림 켜짐)`;
+        awayToggleBtn.classList.add('active-toggle');
+      } else {
+        awayToggleBtn.textContent = `🏠 재실 (${tag}알림 꺼짐)`;
+        awayToggleBtn.classList.remove('active-toggle');
+      }
+    }
+
+    function updateEventAwayOnlyUI() {
+      if (eventAwayOnly) {
+        eventAwayOnlyBtn.textContent = '🏠 재실 시 감지녹화 끔';
+        eventAwayOnlyBtn.classList.add('active-toggle');
+      } else {
+        eventAwayOnlyBtn.textContent = '🏠 재실 시 감지녹화 켜짐';
+        eventAwayOnlyBtn.classList.remove('active-toggle');
+      }
+    }
+
+    discordTestBtn.addEventListener('click', async () => {
+      const prev = discordTestBtn.textContent;
+      discordTestBtn.disabled = true;
+      discordTestBtn.textContent = '전송 중...';
+      try {
+        const res = await apiFetch('/api/notify/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ camera_id: selectedCameraId })
+        });
+        const data = await res.json();
+        discordTestBtn.textContent = data.ok ? '전송 완료 ✓' : '전송 실패';
+        if (!data.ok && data.error) alert(`디스코드 전송 실패: ${data.error}`);
+      } catch (e) {
+        discordTestBtn.textContent = '전송 실패';
+      } finally {
+        setTimeout(() => { discordTestBtn.textContent = prev; discordTestBtn.disabled = false; }, 2500);
+      }
+    });
+
+    function updateMuteUI() {
+      if (liveVideo.muted) {
+        muteBtn.textContent = '🔇 소리 꺼짐';
+        muteBtn.classList.remove('active-toggle');
+      } else {
+        muteBtn.textContent = '🔊 소리 켜짐';
+        muteBtn.classList.add('active-toggle');
+      }
+    }
+    muteBtn.addEventListener('click', () => {
+      liveVideo.muted = !liveVideo.muted;
+      if (!liveVideo.muted) {
+        liveVideo.volume = 1.0;
+        liveVideo.play().catch(() => {});
+      }
+      updateMuteUI();
+    });
+
+    // =============================================
+    // Reusable MSE Live Stream Player
+    // =============================================
+    class MSELivePlayer {
+      constructor(videoEl, statusEl, cameraId, quality) {
+        this.videoEl = videoEl;
+        this.statusEl = statusEl;
+        this.cameraId = cameraId;
+        this.quality = quality || 'sub';
+        this.abortController = null;
+        this.reconnectTimer = null;
+        this.gen = 0;
+        this.stopped = false;
+      }
+
+      async start() {
+        this.stop();
+        this.stopped = false;
+        const myGen = ++this.gen;
+        const quality = this.quality;
+        const camId = this.cameraId;
+        if (this.statusEl) this.statusEl.textContent = '스트림 연결 중...';
+
+        const MSE = window.ManagedMediaSource || window.MediaSource;
+        if (!MSE) {
+          if (this.statusEl) this.statusEl.textContent = '이 브라우저는 MSE 라이브 재생을 지원하지 않습니다.';
+          return;
+        }
+
+        const ac = new AbortController();
+        this.abortController = ac;
+        const signal = ac.signal;
+
+        const qs = new URLSearchParams({ quality });
+        if (camId) qs.set('camera', camId);
+
+        try {
+          const resp = await apiFetch(`/api/live/stream?${qs.toString()}`, { signal });
+          if (myGen !== this.gen || this.stopped) return;
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const codec = resp.headers.get('X-Video-Codec') || 'avc1.42E01E';
+          const mime = `video/mp4; codecs="${codec}"`;
+          if (!MSE.isTypeSupported(mime)) throw new Error(`코덱 미지원: ${mime}`);
+
+          const ms = new MSE();
+          const objURL = URL.createObjectURL(ms);
+          this.videoEl.src = objURL;
+          this.videoEl.disableRemotePlayback = true;
+
+          await new Promise((resolve, reject) => {
+            ms.addEventListener('sourceopen', resolve, { once: true });
+            ms.addEventListener('error', reject, { once: true });
+          });
+          if (myGen !== this.gen || this.stopped || signal.aborted) return;
+
+          const sb = ms.addSourceBuffer(mime);
+          sb.mode = 'segments';
+          const queue = [];
+          let appending = false;
+
+          const concatChunks = (chunks) => {
+            if (chunks.length === 1) return chunks[0];
+            const total = chunks.reduce((sum, c) => sum + c.byteLength, 0);
+            const merged = new Uint8Array(total);
+            let offset = 0;
+            for (const c of chunks) {
+              merged.set(c, offset);
+              offset += c.byteLength;
+            }
+            return merged;
+          };
+
+          const flushQueue = () => {
+            if (myGen !== this.gen || this.stopped || appending || sb.updating || queue.length === 0 || ms.readyState !== 'open') return;
+            appending = true;
+            const batch = queue.splice(0, queue.length);
+            try {
+              sb.appendBuffer(concatChunks(batch));
+            } catch (e) {
+              appending = false;
+              this.scheduleReconnect(myGen);
+            }
+          };
+
+          sb.addEventListener('updateend', () => {
+            if (myGen !== this.gen || this.stopped) return;
+            appending = false;
+            if (this.videoEl.buffered.length > 0) {
+              const start = this.videoEl.buffered.start(0);
+              const end = this.videoEl.buffered.end(this.videoEl.buffered.length - 1);
+              const lag = end - this.videoEl.currentTime;
+              if (lag > 4.0) {
+                this.videoEl.currentTime = Math.max(start, end - 0.6);
+                this.videoEl.playbackRate = 1.0;
+              } else if (lag > 1.8) {
+                this.videoEl.playbackRate = 1.06;
+              } else if (this.videoEl.playbackRate !== 1.0) {
+                this.videoEl.playbackRate = 1.0;
+              }
+              if (end - start > 20 && !sb.updating) {
+                try { sb.remove(start, end - 8); } catch (_) {}
+              }
+            }
+            flushQueue();
+          });
+
+          if (this.statusEl) this.statusEl.textContent = `LIVE (${quality === 'main' ? '고화질' : '저화질'})`;
+          this.videoEl.play().catch(() => {});
+
+          const reader = resp.body.getReader();
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done || myGen !== this.gen || this.stopped) break;
+            if (value && value.byteLength > 0) {
+              queue.push(value);
+              flushQueue();
+            }
+          }
+          if (!signal.aborted && myGen === this.gen && !this.stopped) {
+            if (this.statusEl) this.statusEl.textContent = '스트림 끊김 — 재연결 대기...';
+            this.scheduleReconnect(myGen);
+          }
+        } catch (err) {
+          if (signal.aborted || myGen !== this.gen || this.stopped || err.message === 'unauthorized') return;
+          if (this.statusEl) this.statusEl.textContent = `연결 실패 (${err.message}) — 3초 후 재시도`;
+          this.scheduleReconnect(myGen);
+        }
+      }
+
+      scheduleReconnect(myGen) {
+        if (this.stopped || myGen !== this.gen || this.reconnectTimer) return;
+        this.reconnectTimer = setTimeout(() => {
+          this.reconnectTimer = null;
+          if (!this.stopped && myGen === this.gen) this.start();
+        }, 3000);
+      }
+
+      stop() {
+        this.stopped = true;
+        this.gen++;
+        if (this.reconnectTimer) {
+          clearTimeout(this.reconnectTimer);
+          this.reconnectTimer = null;
+        }
+        if (this.abortController) {
+          this.abortController.abort();
+          this.abortController = null;
+        }
+        if (this.videoEl && this.videoEl.src) {
+          try { URL.revokeObjectURL(this.videoEl.src); } catch (_) {}
+          this.videoEl.removeAttribute('src');
+          this.videoEl.load();
+        }
+      }
+    }
+
+    function stopAllLive() {
+      if (singlePlayer) {
+        singlePlayer.stop();
+        singlePlayer = null;
+      }
+      gridPlayers.forEach((p) => p.stop());
+      gridPlayers.clear();
+      activeLiveLayout = '';
+    }
+
+    function startLive() {
+      syncLiveView(true);
+    }
+
+    function stopLive() {
+      stopAllLive();
+    }
+
+    function buildGridTiles() {
+      gridPlayers.forEach((p) => p.stop());
+      gridPlayers.clear();
+      gridTileEls.clear();
+      gridSection.innerHTML = '';
+      gridSection.classList.toggle('many', cameras.length > 4);
+
+      cameras.forEach((cam) => {
+        const tile = document.createElement('div');
+        tile.className = 'cam-tile' + (cam.id === selectedCameraId ? ' selected' : '');
+        tile.dataset.camId = cam.id;
+        tile.innerHTML = `
+          <div class="cam-tile-head">
+            <div class="cam-tile-title">
+              <span class="dot tile-dot"></span>
+              <span class="name">${escapeHTML(cam.name)}</span>
+            </div>
+            <div class="cam-tile-actions">
+              <button class="tile-mode-btn" title="이 카메라 녹화 모드 전환">상시</button>
+              <button class="tile-mute-btn${cam.live_audio === false ? ' hidden' : ''}" title="소리 켜기/끄기">🔇</button>
+              <button class="tile-zoom-btn" title="단일 화면으로 크게 보기">단일 확대</button>
+            </div>
+          </div>
+          <div class="video-wrap">
+            <video autoplay muted playsinline></video>
+            <div class="video-overlay tile-status">연결 중...</div>
+            <div class="tile-detect-badge hidden"></div>
+          </div>
+        `;
+
+        const videoEl = tile.querySelector('video');
+        const statusEl = tile.querySelector('.tile-status');
+        const modeBtn = tile.querySelector('.tile-mode-btn');
+        const muteTileBtn = tile.querySelector('.tile-mute-btn');
+        const zoomBtn = tile.querySelector('.tile-zoom-btn');
+
+        tile.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          selectCamera(cam.id);
+        });
+        tile.addEventListener('dblclick', (e) => {
+          if (e.target.closest('button')) return;
+          selectCamera(cam.id, 'single');
+        });
+        modeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const latest = cameras.find((c) => c.id === cam.id) || cam;
+          const curMode = (latest.recorder && latest.recorder.mode) || 'continuous';
+          setRecorderMode(cam.id, curMode === 'continuous' ? 'event' : 'continuous');
+        });
+        muteTileBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          videoEl.muted = !videoEl.muted;
+          if (!videoEl.muted) {
+            videoEl.volume = 1.0;
+            videoEl.play().catch(() => {});
+          }
+          muteTileBtn.textContent = videoEl.muted ? '🔇' : '🔊';
+          muteTileBtn.classList.toggle('active-toggle', !videoEl.muted);
+        });
+        zoomBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectCamera(cam.id, 'single');
+        });
+
+        gridSection.appendChild(tile);
+        gridTileEls.set(cam.id, {
+          tile,
+          dot: tile.querySelector('.tile-dot'),
+          modeBtn,
+          muteBtn: muteTileBtn,
+          detectBadge: tile.querySelector('.tile-detect-badge'),
+          videoEl,
+          statusEl,
+        });
+      });
+
+      gridCamSignature = cameras.map((c) => c.id).join(',');
+    }
+
+    function updateGridTileStatus() {
+      cameras.forEach((cam) => {
+        const ref = gridTileEls.get(cam.id);
+        if (!ref) return;
+        ref.tile.classList.toggle('selected', cam.id === selectedCameraId);
+
+        const rec = cam.recorder || {};
+        const mode = rec.mode || 'continuous';
+        if (!rec.enabled) ref.dot.className = 'dot tile-dot';
+        else if (rec.running) ref.dot.className = 'dot tile-dot ok';
+        else if (mode === 'event' && eventAwayOnly && !isAwayMode) ref.dot.className = 'dot tile-dot';
+        else if (mode === 'event') ref.dot.className = 'dot tile-dot warn';
+        else ref.dot.className = 'dot tile-dot err';
+
+        ref.modeBtn.textContent = mode === 'event' ? '감지' : '상시';
+        ref.modeBtn.classList.toggle('active-toggle', mode === 'event');
+        ref.muteBtn.classList.toggle('hidden', cam.live_audio === false);
+
+        const det = cam.detector || {};
+        if (det.active) {
+          ref.detectBadge.classList.remove('hidden', 'person', 'motion');
+          if (det.active_kind === 'person') {
+            ref.detectBadge.textContent = '🚶 사람';
+            ref.detectBadge.classList.add('person');
+          } else {
+            ref.detectBadge.textContent = '🟠 움직임';
+            ref.detectBadge.classList.add('motion');
+          }
+        } else {
+          ref.detectBadge.classList.add('hidden');
+        }
+      });
+    }
+
+    function syncLiveView(force = false) {
+      if (cameras.length === 0) return;
+      const mode = effectiveViewMode();
+      const quality = qualitySelect.value || 'sub';
+      const cam = getSelectedCamera();
+      const desiredLayout = mode === 'grid'
+        ? `grid:${cameras.map((c) => c.id).join(',')}`
+        : `single:${cam.id}:${quality}`;
+
+      if (!force && desiredLayout === activeLiveLayout) return;
+      activeLiveLayout = desiredLayout;
+
+      if (mode === 'grid') {
+        if (singlePlayer) {
+          singlePlayer.stop();
+          singlePlayer = null;
+        }
+        const sig = cameras.map((c) => c.id).join(',');
+        if (gridCamSignature !== sig || gridTileEls.size !== cameras.length) {
+          buildGridTiles();
+        }
+        updateGridTileStatus();
+        gridPlayers.forEach((p) => p.stop());
+        gridPlayers.clear();
+        cameras.forEach((c) => {
+          const ref = gridTileEls.get(c.id);
+          if (!ref) return;
+          const player = new MSELivePlayer(ref.videoEl, ref.statusEl, c.id, 'sub');
+          gridPlayers.set(c.id, player);
+          player.start();
+        });
+      } else {
+        gridPlayers.forEach((p) => p.stop());
+        gridPlayers.clear();
+        if (singlePlayer) {
+          singlePlayer.stop();
+          singlePlayer = null;
+        }
+        singlePlayer = new MSELivePlayer(liveVideo, liveStatus, cam.id, quality);
+        singlePlayer.start();
+      }
+    }
+
+    function renderCameraChrome() {
+      const multi = isMultiCam();
+      const mode = effectiveViewMode();
+      const cam = getSelectedCamera();
+
+      cameraBar.classList.toggle('hidden', !multi);
+      if (multi) {
+        viewGridBtn.textContent = `⊞ 전체 보기 (${cameras.length}대)`;
+        viewGridBtn.classList.toggle('active-tab', mode === 'grid');
+        viewSingleBtn.classList.toggle('active-tab', mode === 'single');
+
+        cameraPills.innerHTML = '';
+        cameras.forEach((c) => {
+          const b = document.createElement('button');
+          const rec = c.recorder || {};
+          const det = c.detector || {};
+          const recMode = rec.mode || 'continuous';
+          const dotCls = !rec.enabled ? '' : (rec.running ? 'ok' : (recMode === 'event' ? 'warn' : 'err'));
+          const detIcon = det.active ? (det.active_kind === 'person' ? ' 🚶' : ' 🟠') : '';
+          b.className = 'cam-pill' + (c.id === selectedCameraId ? ' active' : '');
+          b.innerHTML = `<span class="dot ${dotCls}"></span><span>${escapeHTML(c.name)}${detIcon}</span><span class="cam-mode-tag">${recMode === 'event' ? '감지' : '상시'}</span>`;
+          b.onclick = () => selectCamera(c.id);
+          cameraPills.appendChild(b);
+        });
+      }
+
+      gridSection.classList.toggle('hidden', !(multi && mode === 'grid'));
+      singleLiveCard.classList.toggle('hidden', multi && mode === 'grid');
+
+      const ptzEnabled = !cam || cam.ptz_enabled !== false;
+      ptzCard.classList.toggle('hidden', !ptzEnabled);
+      singleLiveCard.classList.toggle('full-width', !ptzEnabled);
+
+      if (cam) {
+        liveCardTitle.textContent = multi ? `실시간 화면 — ${cam.name}` : '실시간 화면';
+        ptzCardTitle.textContent = multi ? `PTZ 방향 제어 — ${cam.name}` : 'PTZ 방향 제어';
+        timelineCardTitle.textContent = multi ? `다시보기 타임라인 — ${cam.name}` : '다시보기 타임라인';
+        muteBtn.classList.toggle('hidden', cam.live_audio === false);
+      }
+
+      if (multi && mode === 'grid') {
+        const sig = cameras.map((c) => c.id).join(',');
+        if (gridCamSignature === sig && gridTileEls.size === cameras.length) {
+          updateGridTileStatus();
+        }
+      }
+    }
+
+    function selectCamera(camId, switchToMode = null) {
+      const changed = camId !== selectedCameraId;
+      selectedCameraId = camId;
+      try { localStorage.setItem('gonvr_cam', camId); } catch (_) {}
+
+      if (switchToMode === 'single' || switchToMode === 'grid') {
+        viewMode = switchToMode;
+        try { localStorage.setItem('gonvr_view', switchToMode); } catch (_) {}
+      }
+
+      if (changed) {
+        // Reset per-camera playback and PTZ state.
+        currentClip = null;
+        selectedDate = '';
+        dlCurrentBtn.disabled = true;
+        playbackVideo.pause();
+        playbackVideo.removeAttribute('src');
+        playbackVideo.load();
+        playingTitle.textContent = '타임라인을 클릭하거나 드래그해서 원하는 시각을 재생하세요.';
+        presetsWrap.innerHTML = '';
+        ptzStatus.textContent = '';
+        loadClips();
+      }
+
+      applySelectedCameraHeader();
+      renderCameraChrome();
+      syncLiveView(false);
+    }
+
+    function applySelectedCameraHeader() {
+      const cam = getSelectedCamera();
+      if (!cam) return;
+      document.getElementById('camTitle').textContent = isMultiCam()
+        ? `Go-NVR · ${cam.name} (${cameras.length}대)`
+        : `Go-NVR · ${cam.name || 'CCTV'}`;
+
+      const rec = cam.recorder || {};
+      currentRecMode = rec.mode || 'continuous';
+
+      const dot = document.getElementById('recDot');
+      const recText = document.getElementById('recState');
+      if (!rec.enabled) {
+        dot.className = 'dot';
+        recText.textContent = '비활성';
+      } else if (rec.running) {
+        dot.className = 'dot ok';
+        recText.textContent = currentRecMode === 'event' ? '감지 녹화 중' : '상시 녹화 중';
+      } else if (currentRecMode === 'event' && eventAwayOnly && !isAwayMode) {
+        dot.className = 'dot';
+        recText.textContent = '감지 일시정지 (재실)';
+      } else if (currentRecMode === 'event') {
+        dot.className = 'dot warn';
+        recText.textContent = '감지 대기 중';
+      } else {
+        dot.className = 'dot err';
+        recText.textContent = '재연결 중';
+      }
+
+      modeToggleBtn.textContent = currentRecMode === 'event' ? '모드: 감지 녹화' : '모드: 상시 녹화';
+      modeToggleBtn.classList.toggle('active-toggle', currentRecMode === 'event');
+
+      const det = cam.detector;
+      if (det) {
+        detectPill.classList.remove('hidden', 'alert-person', 'alert-motion');
+        if (det.active) {
+          if (det.active_kind === 'person') {
+            detectPill.textContent = '🚶 사람 감지됨';
+            detectPill.classList.add('alert-person');
+          } else {
+            detectPill.textContent = '🟠 움직임 감지됨';
+            detectPill.classList.add('alert-motion');
+          }
+        } else {
+          const src = det.onvif_connected ? 'ONVIF AI' : (det.pixel_running ? '모션 감시' : '감지 대기');
+          detectPill.textContent = `${src} 정상`;
+        }
+      }
+    }
+
+    qualitySelect.addEventListener('change', () => syncLiveView(false));
+    reconnectBtn.addEventListener('click', () => syncLiveView(true));
+
+    // PTZ controls
+    speedSlider.addEventListener('input', () => { speedVal.textContent = speedSlider.value; });
+    async function ptzMove(x, y) {
+      const cam = getSelectedCamera();
+      if (cam && cam.ptz_enabled === false) return;
+      const sp = parseFloat(speedSlider.value) || 0.5;
+      ptzStatus.textContent = '이동 중...';
+      try {
+        const res = await apiFetch('/api/ptz/move', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ camera_id: selectedCameraId, x: x * sp, y: y * sp })
+        });
+        const data = await res.json();
+        if (!data.ok) ptzStatus.textContent = `오류: ${data.error || 'PTZ 실패'}`;
+      } catch (e) {
+        if (e.message !== 'unauthorized') ptzStatus.textContent = `오류: ${e.message}`;
+      }
+    }
+    async function ptzStop() {
+      const cam = getSelectedCamera();
+      if (cam && cam.ptz_enabled === false) return;
+      try {
+        await apiFetch('/api/ptz/stop', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ camera_id: selectedCameraId })
+        });
+        ptzStatus.textContent = '정지됨';
+      } catch (e) {
+        if (e.message !== 'unauthorized') ptzStatus.textContent = `정지 오류: ${e.message}`;
+      }
+    }
+
+    let isMoving = false;
+    document.querySelectorAll('.dpad button[data-x]').forEach((btn) => {
+      const x = parseFloat(btn.dataset.x), y = parseFloat(btn.dataset.y);
+      const start = (e) => { e.preventDefault(); if (isMoving) return; isMoving = true; ptzMove(x, y); };
+      const end = (e) => { if (!isMoving) return; e.preventDefault(); isMoving = false; ptzStop(); };
+      btn.addEventListener('pointerdown', start);
+      btn.addEventListener('pointerup', end);
+      btn.addEventListener('pointerleave', end);
+      btn.addEventListener('pointercancel', end);
+    });
+    document.getElementById('stopBtn').addEventListener('click', () => { isMoving = false; ptzStop(); });
+
+    let activeKey = null;
+    window.addEventListener('keydown', (e) => {
+      if (appShell.classList.contains('hidden')) return;
+      const cam = getSelectedCamera();
+      if (cam && cam.ptz_enabled === false) return;
+      if (e.repeat || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      const map = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+      if (map[e.key]) { e.preventDefault(); activeKey = e.key; ptzMove(map[e.key][0], map[e.key][1]); }
+      else if (e.key === ' ') { e.preventDefault(); ptzStop(); }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (activeKey && e.key === activeKey) { activeKey = null; ptzStop(); }
+    });
+
+    document.getElementById('loadPresetsBtn').addEventListener('click', async () => {
+      const cam = getSelectedCamera();
+      if (cam && cam.ptz_enabled === false) return;
+      ptzStatus.textContent = '프리셋 조회 중...';
+      try {
+        const res = await apiFetch(`/api/ptz/presets?${camQueryParam()}`);
+        const data = await res.json();
+        presetsWrap.innerHTML = '';
+        if (!data.ok || !data.presets || data.presets.length === 0) {
+          ptzStatus.textContent = '저장된 카메라 프리셋이 없습니다.';
+          return;
+        }
+        ptzStatus.textContent = `프리셋 ${data.presets.length}개`;
+        data.presets.forEach((p) => {
+          const b = document.createElement('button');
+          b.textContent = p.name;
+          b.onclick = async () => {
+            ptzStatus.textContent = `${p.name} 이동 중...`;
+            await apiFetch('/api/ptz/preset/goto', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ camera_id: selectedCameraId, token: p.token })
+            });
+            ptzStatus.textContent = `${p.name} 이동 완료`;
+          };
+          presetsWrap.appendChild(b);
+        });
+      } catch (e) {
+        if (e.message !== 'unauthorized') ptzStatus.textContent = `프리셋 오류: ${e.message}`;
+      }
+    });
+
+    // =============================================
+    // Interactive 24-Hour Timeline & Playback
+    // =============================================
+    function getFilteredDayClips() {
+      return allClips
+        .filter((c) => c.date === selectedDate)
+        .filter((c) => kindFilter.value === 'all' || c.kind !== 'continuous')
+        .sort((a, b) => a.start_sec - b.start_sec);
+    }
+
+    function clipFileURL(clip, download = false) {
+      const encoded = clip.rel_path.split('/').map(encodeURIComponent).join('/');
+      const qs = new URLSearchParams();
+      if (selectedCameraId) qs.set('camera', selectedCameraId);
+      if (download) qs.set('download', '1');
+      const q = qs.toString();
+      return `/api/recordings/file/${encoded}${q ? '?' + q : ''}`;
+    }
+
+    function playClipAt(clip, offsetSec = 0) {
+      if (!clip) return;
+      const url = clipFileURL(clip);
+      const sameClip = currentClip && currentClip.rel_path === clip.rel_path;
+      currentClip = clip;
+      dlCurrentBtn.disabled = false;
+      playingTitle.textContent = `[${kindLabel(clip.kind)}] ${clip.date} ${secToHMS(clip.start_sec)} ~ ${secToHMS(clip.end_sec)}`;
+
+      const seekTarget = Math.max(0, offsetSec);
+      if (sameClip && playbackVideo.readyState >= 1) {
+        playbackVideo.currentTime = Math.min(seekTarget, playbackVideo.duration || seekTarget);
+        playbackVideo.playbackRate = parseFloat(playRateSelect.value) || 1;
+        playbackVideo.play().catch(() => {});
+      } else {
+        playbackVideo.src = url;
+        playbackVideo.onloadedmetadata = () => {
+          playbackVideo.currentTime = Math.min(seekTarget, Math.max(0, (playbackVideo.duration || seekTarget) - 0.2));
+          playbackVideo.playbackRate = parseFloat(playRateSelect.value) || 1;
+          playbackVideo.play().catch(() => {});
+        };
+      }
+      updatePlayhead(clip.start_sec + seekTarget);
+      renderClipList();
+    }
+
+    function seekToTimeOfDay(sec) {
+      const clips = getFilteredDayClips();
+      if (clips.length === 0) {
+        playingTitle.textContent = `${selectedDate || ''} 해당 날짜에 녹화 영상이 없습니다.`;
+        return;
+      }
+      // 1. Exact clip covering sec
+      let match = clips.find((c) => sec >= c.start_sec && sec <= c.end_sec);
+      if (match) {
+        playClipAt(match, sec - match.start_sec);
+        return;
+      }
+      // 2. Nearest clip after sec (or last clip if after all)
+      match = clips.find((c) => c.start_sec >= sec) || clips[clips.length - 1];
+      playClipAt(match, 0);
+    }
+
+    function updatePlayhead(secOfDay) {
+      if (secOfDay == null) {
+        tlPlayhead.classList.add('hidden');
+        tlPanPlayhead.classList.add('hidden');
+        return;
+      }
+      if (secOfDay >= 0 && secOfDay <= 86400) {
+        tlPanPlayhead.style.left = `${(secOfDay / 86400) * 100}%`;
+        tlPanPlayhead.classList.remove('hidden');
+      } else {
+        tlPanPlayhead.classList.add('hidden');
+      }
+      if (secOfDay < viewStartSec || secOfDay > viewStartSec + viewSpanSec) {
+        tlPlayhead.classList.add('hidden');
+        return;
+      }
+      const pct = ((secOfDay - viewStartSec) / viewSpanSec) * 100;
+      tlPlayhead.style.left = `${pct}%`;
+      tlPlayhead.classList.remove('hidden');
+    }
+
+    function renderPanBar(clips) {
+      if (viewSpanSec >= 86400) {
+        tlPanWrap.classList.add('hidden');
+        return;
+      }
+      tlPanWrap.classList.remove('hidden');
+
+      tlPanClips.innerHTML = '';
+      (clips || getFilteredDayClips()).forEach((c) => {
+        const leftPct = (Math.max(0, c.start_sec) / 86400) * 100;
+        const widthPct = Math.max(0.4, ((Math.min(86400, c.end_sec) - Math.max(0, c.start_sec)) / 86400) * 100);
+        const seg = document.createElement('div');
+        seg.className = `tl-pan-seg ${c.kind}`;
+        seg.style.left = `${leftPct}%`;
+        seg.style.width = `${widthPct}%`;
+        tlPanClips.appendChild(seg);
+      });
+
+      const trackW = tlPanTrack.clientWidth || 300;
+      const maxStart = Math.max(1, 86400 - viewSpanSec);
+      const thumbW = Math.min(trackW, Math.max(44, (viewSpanSec / 86400) * trackW));
+      const usableW = Math.max(1, trackW - thumbW);
+      const thumbLeft = (Math.max(0, Math.min(maxStart, viewStartSec)) / maxStart) * usableW;
+      tlPanThumb.style.width = `${thumbW}px`;
+      tlPanThumb.style.left = `${thumbLeft}px`;
+    }
+
+    function renderTimeline() {
+      const viewEndSec = viewStartSec + viewSpanSec;
+      tlRangeLabel.textContent = `${secToHM(viewStartSec)} ~ ${secToHM(viewEndSec)}`;
+
+      // Render ticks dynamically based on available width so labels never overlap on mobile.
+      tlTicks.innerHTML = '';
+      const trackWidth = timelineWrap.clientWidth || 320;
+      const candidates = [300, 600, 900, 1800, 3600, 7200, 10800, 14400, 21600];
+      let stepSec = 21600;
+      for (const c of candidates) {
+        if ((viewSpanSec / c) * 54 <= trackWidth) {
+          stepSec = c;
+          break;
+        }
+      }
+      const firstTick = Math.ceil(viewStartSec / stepSec) * stepSec;
+      for (let t = firstTick; t <= viewEndSec; t += stepSec) {
+        const pct = ((t - viewStartSec) / viewSpanSec) * 100;
+        const line = document.createElement('div');
+        line.className = 'tl-tick';
+        line.style.left = `${pct}%`;
+        tlTicks.appendChild(line);
+
+        if (pct > 4 && pct < 96) {
+          const lbl = document.createElement('div');
+          lbl.className = 'tl-tick-label';
+          lbl.style.left = `${pct}%`;
+          lbl.textContent = secToHM(t);
+          tlTicks.appendChild(lbl);
+        }
+      }
+
+      // Render clips
+      timelineTrack.innerHTML = '';
+      const clips = getFilteredDayClips();
+      clips.forEach((c) => {
+        if (c.end_sec < viewStartSec || c.start_sec > viewEndSec) return;
+        const leftSec = Math.max(c.start_sec, viewStartSec);
+        const rightSec = Math.min(c.end_sec, viewEndSec);
+        const leftPct = ((leftSec - viewStartSec) / viewSpanSec) * 100;
+        const widthPct = Math.max(0.25, ((rightSec - leftSec) / viewSpanSec) * 100);
+        const seg = document.createElement('div');
+        seg.className = `tl-seg ${c.kind}`;
+        seg.style.left = `${leftPct}%`;
+        seg.style.width = `${widthPct}%`;
+        timelineTrack.appendChild(seg);
+      });
+
+      renderPanBar(clips);
+
+      if (currentClip && currentClip.date === selectedDate) {
+        updatePlayhead(currentClip.start_sec + (playbackVideo.currentTime || 0));
+      } else {
+        updatePlayhead(null);
+      }
+    }
+
+    function clientXToSec(clientX) {
+      const rect = timelineWrap.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      return viewStartSec + ratio * viewSpanSec;
+    }
+
+    function showTooltipAt(clientX) {
+      const rect = timelineWrap.getBoundingClientRect();
+      const x = Math.max(36, Math.min(rect.width - 36, clientX - rect.left));
+      const sec = clientXToSec(clientX);
+      const hit = getFilteredDayClips().find((c) => sec >= c.start_sec && sec <= c.end_sec);
+      tlTooltip.textContent = hit ? `${secToHMS(sec)} (${kindLabel(hit.kind)})` : secToHMS(sec);
+      tlTooltip.style.left = `${x}px`;
+      tlTooltip.classList.remove('hidden');
+      return sec;
+    }
+
+    timelineWrap.addEventListener('pointerdown', (e) => {
+      isScrubbing = true;
+      timelineWrap.setPointerCapture(e.pointerId);
+      const sec = showTooltipAt(e.clientX);
+      updatePlayhead(sec);
+    });
+    timelineWrap.addEventListener('pointermove', (e) => {
+      const sec = showTooltipAt(e.clientX);
+      if (isScrubbing) updatePlayhead(sec);
+    });
+    timelineWrap.addEventListener('pointerup', (e) => {
+      if (!isScrubbing) return;
+      isScrubbing = false;
+      const sec = clientXToSec(e.clientX);
+      seekToTimeOfDay(sec);
+    });
+    timelineWrap.addEventListener('pointerleave', () => {
+      if (!isScrubbing) tlTooltip.classList.add('hidden');
+    });
+
+    // Zoom & pan
+    function setZoom(hours, centerSec = null) {
+      const newSpan = hours * 3600;
+      const center = centerSec != null
+        ? centerSec
+        : (currentClip && currentClip.date === selectedDate
+            ? currentClip.start_sec + (playbackVideo.currentTime || 0)
+            : viewStartSec + viewSpanSec / 2);
+      viewSpanSec = newSpan;
+      viewStartSec = Math.max(0, Math.min(86400 - viewSpanSec, Math.floor(center - viewSpanSec / 2)));
+      document.querySelectorAll('.zoom-btn').forEach((b) => {
+        b.classList.toggle('active-tab', parseInt(b.dataset.hours, 10) === hours);
+      });
+      renderTimeline();
+    }
+
+    document.querySelectorAll('.zoom-btn').forEach((b) => {
+      b.addEventListener('click', () => setZoom(parseInt(b.dataset.hours, 10)));
+    });
+    document.getElementById('panLeftBtn').addEventListener('click', () => {
+      viewStartSec = Math.max(0, viewStartSec - Math.floor(viewSpanSec / 2));
+      renderTimeline();
+    });
+    document.getElementById('panRightBtn').addEventListener('click', () => {
+      viewStartSec = Math.min(86400 - viewSpanSec, viewStartSec + Math.floor(viewSpanSec / 2));
+      renderTimeline();
+    });
+
+    // 24h overview pan scrollbar (touch & mouse drag or tap-to-jump)
+    tlPanTrack.addEventListener('pointerdown', (e) => {
+      if (viewSpanSec >= 86400) return;
+      e.preventDefault();
+      isPanDragging = true;
+      tlPanThumb.classList.add('dragging');
+      try { tlPanTrack.setPointerCapture(e.pointerId); } catch (_) {}
+
+      const maxStart = Math.max(1, 86400 - viewSpanSec);
+      const hitThumb = tlPanThumb.contains(e.target);
+      if (!hitThumb) {
+        const rect = tlPanTrack.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / (rect.width || 1)));
+        const sec = ratio * 86400;
+        viewStartSec = Math.max(0, Math.min(maxStart, Math.round(sec - viewSpanSec / 2)));
+        renderTimeline();
+      }
+      panDragStartX = e.clientX;
+      panDragStartViewSec = viewStartSec;
+    });
+    tlPanTrack.addEventListener('pointermove', (e) => {
+      if (!isPanDragging || viewSpanSec >= 86400) return;
+      e.preventDefault();
+      const trackW = tlPanTrack.clientWidth || 300;
+      const maxStart = Math.max(1, 86400 - viewSpanSec);
+      const thumbW = Math.min(trackW, Math.max(44, (viewSpanSec / 86400) * trackW));
+      const usableW = Math.max(1, trackW - thumbW);
+      const deltaSec = ((e.clientX - panDragStartX) / usableW) * maxStart;
+      viewStartSec = Math.max(0, Math.min(maxStart, Math.round(panDragStartViewSec + deltaSec)));
+      renderTimeline();
+    });
+    const endPanDrag = () => {
+      if (!isPanDragging) return;
+      isPanDragging = false;
+      tlPanThumb.classList.remove('dragging');
+    };
+    tlPanTrack.addEventListener('pointerup', endPanDrag);
+    tlPanTrack.addEventListener('pointercancel', endPanDrag);
+
+    window.addEventListener('resize', () => {
+      if (!appShell.classList.contains('hidden')) renderTimeline();
+    });
+
+    // Sync playhead & seamless auto-next clip
+    playbackVideo.addEventListener('timeupdate', () => {
+      if (!currentClip || isScrubbing) return;
+      const curSec = currentClip.start_sec + (playbackVideo.currentTime || 0);
+      updatePlayhead(curSec);
+    });
+    playbackVideo.addEventListener('ended', () => {
+      if (!currentClip) return;
+      const clips = getFilteredDayClips();
+      const idx = clips.findIndex((c) => c.rel_path === currentClip.rel_path);
+      if (idx >= 0 && idx + 1 < clips.length) {
+        playClipAt(clips[idx + 1], 0);
+      }
+    });
+
+    playRateSelect.addEventListener('change', () => {
+      playbackVideo.playbackRate = parseFloat(playRateSelect.value) || 1;
+    });
+    document.getElementById('skipBackBtn').addEventListener('click', () => {
+      playbackVideo.currentTime = Math.max(0, (playbackVideo.currentTime || 0) - 10);
+    });
+    document.getElementById('skipFwdBtn').addEventListener('click', () => {
+      playbackVideo.currentTime = (playbackVideo.currentTime || 0) + 10;
+    });
+    dlCurrentBtn.addEventListener('click', () => {
+      if (currentClip) window.open(clipFileURL(currentClip, true), '_blank');
+    });
+
+    document.getElementById('timeJumpBtn').addEventListener('click', () => {
+      if (!timeJumpInput.value) return;
+      const parts = timeJumpInput.value.split(':').map(Number);
+      const sec = (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
+      if (viewSpanSec < 86400) setZoom(viewSpanSec / 3600, sec);
+      seekToTimeOfDay(sec);
+    });
+
+    datePicker.addEventListener('change', () => {
+      selectedDate = datePicker.value;
+      renderDateChips();
+      renderTimeline();
+      renderClipList();
+    });
+    kindFilter.addEventListener('change', () => {
+      renderTimeline();
+      renderClipList();
+    });
+    document.getElementById('refreshClipsBtn').addEventListener('click', () => {
+      loadClips();
+      loadStatus();
+    });
+
+    function renderDateChips() {
+      const dates = [...new Set(allClips.map((c) => c.date).filter(Boolean))].sort().reverse();
+      dateChips.innerHTML = '';
+      dates.forEach((d) => {
+        const b = document.createElement('button');
+        b.textContent = d;
+        if (d === selectedDate) b.className = 'active-tab';
+        b.onclick = () => {
+          selectedDate = d;
+          datePicker.value = d;
+          renderDateChips();
+          renderTimeline();
+          renderClipList();
+        };
+        dateChips.appendChild(b);
+      });
+    }
+
+    function renderClipList() {
+      const list = getFilteredDayClips().slice().reverse(); // newest first
+      if (list.length === 0) {
+        clipList.innerHTML = '<div class="empty-msg">선택한 날짜/조건에 녹화 영상이 없습니다.</div>';
+        return;
+      }
+      clipList.innerHTML = '';
+      list.forEach((clip) => {
+        const div = document.createElement('div');
+        div.className = 'clip-item' + (currentClip && currentClip.rel_path === clip.rel_path ? ' active' : '');
+        div.innerHTML = `
+          <div class="clip-head">
+            <span class="clip-title">${secToHMS(clip.start_sec)} ~ ${secToHMS(clip.end_sec)}</span>
+            <span class="badge ${clip.kind}">${kindLabel(clip.kind)}</span>
+          </div>
+          <div class="clip-meta">${clip.name} · ${formatBytes(clip.size_bytes)}</div>
+          <div class="clip-actions">
+            <button class="primary play-btn">재생</button>
+            <button class="dl-btn">다운로드</button>
+            <button class="danger del-btn">삭제</button>
+          </div>
+        `;
+        div.querySelector('.play-btn').onclick = () => playClipAt(clip, 0);
+        div.querySelector('.dl-btn').onclick = () => window.open(clipFileURL(clip, true), '_blank');
+        div.querySelector('.del-btn').onclick = async () => {
+          if (!confirm(`${clip.rel_path} 파일을 삭제할까요?`)) return;
+          await apiFetch(clipFileURL(clip), { method: 'DELETE' });
+          loadClips();
+          loadStatus();
+        };
+        clipList.appendChild(div);
+      });
+    }
+
+    async function loadClips() {
+      const requestedCamId = selectedCameraId;
+      try {
+        const qs = requestedCamId ? `?camera=${encodeURIComponent(requestedCamId)}` : '';
+        const res = await apiFetch(`/api/recordings${qs}`);
+        const data = await res.json();
+        if (requestedCamId && requestedCamId !== selectedCameraId) return;
+        allClips = data.clips || [];
+
+        const dates = [...new Set(allClips.map((c) => c.date).filter(Boolean))].sort().reverse();
+        if (!selectedDate || !dates.includes(selectedDate)) {
+          selectedDate = dates[0] || new Date().toISOString().slice(0, 10);
+        }
+        datePicker.value = selectedDate;
+        renderDateChips();
+        renderTimeline();
+        renderClipList();
+      } catch (e) {
+        if (e.message !== 'unauthorized') {
+          clipList.innerHTML = `<div class="empty-msg">목록 로드 실패: ${e.message}</div>`;
+        }
+      }
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await apiFetch('/api/status');
+        const st = await res.json();
+
+        if (Array.isArray(st.cameras) && st.cameras.length > 0) {
+          cameras = st.cameras;
+        } else {
+          cameras = [{
+            id: st.camera_id || st.default_camera_id || 'default',
+            name: st.camera_name || 'CCTV',
+            ptz_enabled: true,
+            live_audio: st.live_audio !== false,
+            recorder: st.recorder || {},
+            detector: st.detector || {},
+            live_viewers: st.live_viewers || {},
+          }];
+        }
+
+        const firstInit = !initializedQuality;
+        if (!selectedCameraId || !cameras.some((c) => c.id === selectedCameraId)) {
+          selectedCameraId = st.default_camera_id || cameras[0].id;
+          try { localStorage.setItem('gonvr_cam', selectedCameraId); } catch (_) {}
+        }
+
+        isAwayMode = !!st.away_mode;
+        eventAwayOnly = !!st.event_away_only;
+        isAutoPresence = !!(st.presence && st.presence.enabled);
+        applySelectedCameraHeader();
+        updateAwayUI();
+        updateEventAwayOnlyUI();
+        discordTestBtn.classList.toggle('hidden', !st.discord_enabled);
+
+        const totalBytes = st.total_bytes != null ? st.total_bytes : ((st.recorder && st.recorder.total_bytes) || 0);
+        const totalClips = st.total_clips != null ? st.total_clips : ((st.recorder && st.recorder.clip_count) || 0);
+        document.getElementById('memStat').textContent = `${st.go_mem_alloc_mb.toFixed(1)} MB`;
+        document.getElementById('diskStat').textContent = `${formatBytes(totalBytes)} (${totalClips}개)`;
+        document.getElementById('retStat').textContent = `${st.retention_days}일`;
+
+        renderCameraChrome();
+
+        if (firstInit) {
+          initializedQuality = true;
+          if (st.default_quality) qualitySelect.value = st.default_quality;
+          updateMuteUI();
+          loadClips();
+          syncLiveView(true);
+        }
+      } catch (_) {}
+    }
+
+    // Bootstrap
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        const me = await res.json();
+        if (!me.auth_enabled || me.authenticated) {
+          showApp(me.auth_enabled);
+        } else {
+          showLogin();
+        }
+      } catch (_) {
+        showLogin('서버 연결을 확인하세요.');
+      }
+    })();
+
+    window.addEventListener('beforeunload', stopAllLive);
+  </script>
+</body>
+</html>
